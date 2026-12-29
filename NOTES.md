@@ -40,4 +40,4 @@ if processing throws an exception. I checked it by hand: I sent node-b a chat me
 The fix: save the sequence number only after the message was processed, check that a chat message is complete
 before it goes into the waiting list, and answer 400 to a broken message so the sender retries. After the fix the
 retry shows up in `/log`, and all tests still pass.
-Commit: PASTE-LINK-HERE
+Commit: https://github.com/aziza200767593059/cdc-lab2/commit/3bdacb0204b3608e91ec5b816c35e3346d094b56
