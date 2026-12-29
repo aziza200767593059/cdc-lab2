@@ -105,6 +105,8 @@ def can_deliver(msg):
 
 
 def receive_chat(msg):
+    for field in ("text", "from", "lamport", "vc", "seen"):
+        msg[field]                              # a broken message fails here, before it changes anything
     pending.append(msg)
     progress = True
     while progress:                             # every delivery can unblock waiting messages
@@ -201,7 +203,6 @@ def receive(msg):
     with lock:
         if msg["seq"] <= last_seq[sender]:
             return                              # duplicate of a message I already processed
-        last_seq[sender] = msg["seq"]
         kind = msg["kind"]
         if kind == "chat":
             receive_chat(msg)
@@ -211,6 +212,7 @@ def receive(msg):
             receive_transfer(sender, msg["amount"])
         elif kind == "marker":
             receive_marker(sender, msg["id"])
+        last_seq[sender] = msg["seq"]           # only now: if processing failed, the retry is not a duplicate
 
 
 # ----------------------------------------------------------------------------- HTTP API
@@ -252,7 +254,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if self.path == "/internal":
-            receive(self.body())
+            try:
+                receive(self.body())
+            except (KeyError, TypeError, ValueError) as e:
+                return self.reply(400, {"error": f"bad message: {e!r}"})   # the sender retries
             return self.reply(200, {"ok": True})
         if self.path == "/say":
             say(self.body()["text"])
