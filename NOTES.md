@@ -27,4 +27,17 @@ at once, because sending happens in the background.
 
 **One bug I had, how I found it, and a link to the commit that fixed it:**
 
-TODO
+The bug: when a node received a message from a peer, it saved the message's sequence number as "done" *before*
+processing it. If processing failed (for example, a message with a missing field), the receiver answered with an
+error, the sender retried, and the receiver dropped the retry as a duplicate. So the message was lost, which breaks
+"every message exactly once". Worse, a broken chat message stayed in the waiting list, so every later chat message
+crashed too.
+
+How I found it: the tests passed, but while writing these notes I read `receive()` again and asked what happens
+if processing throws an exception. I checked it by hand: I sent node-b a chat message without `seen` on
+`/internal`, then the same message with `seen`. The second one was answered with 200, but `/log` stayed empty.
+
+The fix: save the sequence number only after the message was processed, check that a chat message is complete
+before it goes into the waiting list, and answer 400 to a broken message so the sender retries. After the fix the
+retry shows up in `/log`, and all tests still pass.
+Commit: PASTE-LINK-HERE
